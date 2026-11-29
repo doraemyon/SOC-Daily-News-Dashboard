@@ -1,8 +1,8 @@
-# 뉴스 클리핑 대시보드
+# SOC Daily News Dashboard
 
-기사 링크와 `format.txt`를 발송용 Word 보고서로 만드는 로컬 웹 도구입니다. 공휴일을 반영한 발송일 계산, 기사 편집, 침해지표 확인과 DOCX 생성을 한 화면에서 처리합니다. **AI API와 추가 Python 패키지가 필요하지 않습니다.**
+보안공지와 일일 보안뉴스를 발송용 Word 보고서로 만드는 로컬 웹 도구입니다. 기사 링크와 `format.txt`를 입력해 사용할 수 있습니다. 공휴일을 반영한 발송일 계산, 기사 편집, 침해지표 확인과 DOCX 생성을 한 화면에서 처리합니다. **AI API와 추가 Python 패키지가 필요하지 않습니다.**
 
-[배포 ZIP 받기](https://github.com/doraemyon/news-clipping-dashboard/releases/latest) · [사용 안내](docs/USER_GUIDE.md) · [구성 및 배포](docs/DEPLOYMENT.md)
+[배포 ZIP 받기](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/latest) · [사용 안내](docs/USER_GUIDE.md) · [구성 및 배포](docs/DEPLOYMENT.md)
 
 ![기사 입력, 발송 목록과 다음 영업일 일정을 보여주는 대시보드](docs/images/dashboard.jpg)
 
@@ -10,7 +10,7 @@
 
 ## 시작하기
 
-1. [최신 Release](https://github.com/doraemyon/news-clipping-dashboard/releases/latest)에서 ZIP을 받아 **압축을 전부 풉니다**.
+1. [최신 Release](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/latest)에서 ZIP을 받아 **압축을 전부 풉니다**.
 2. Windows에 **Python 3.10 이상**을 준비합니다. `pip install`은 필요하지 않습니다.
 3. **보고서 생성기.bat**을 실행합니다. [localhost:8766](http://127.0.0.1:8766)에서 브라우저가 열립니다.
 4. 기사 기준일과 발송일을 확인하고, 링크 또는 `format.txt`를 넣습니다. 편집에서 요약과 본문을 확인한 뒤 **발송일 및 IoC 확인 → Word 파일 생성**을 누릅니다.
@@ -21,7 +21,7 @@ macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 
 
 | 기능 | 동작 |
 | --- | --- |
-| 기사 수집 | URL·카카오톡 전파 텍스트·TXT 입력, HONEYPOT 공개 목록에서 원문 기사 선택 |
+| 기사 수집 | URL·기사 목록 텍스트·TXT 입력, HONEYPOT 공개 목록에서 원문 기사 선택 |
 | 본문 정리 | 기사 영역 추출, 기자 소개·제보 안내·추천 링크 등을 공통 규칙으로 정리 |
 | 발송일 | 한국천문연구원 특일 API·저장된 달력·사용자 휴무일을 반영한 다음 영업일 계산 |
 | 기사 확인 | 제목·언론사·게시 시각·요약·본문 수정, 출처는 언론사명으로 표시 |
