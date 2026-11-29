@@ -46,22 +46,26 @@ macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 
 
 ## 표지 로고와 글꼴 바꾸기
 
-![교체 가능한 예시 로고, 기사 요약과 기사별 본문을 갖춘 보고서](docs/images/report.jpg)
+![원본 양식을 유지하고 글꼴과 로고만 교체한 보고서](docs/images/report.jpg)
 
-예시 로고는 직접 제작한 **YOUR LOGO** 이미지입니다. 특정 기업의 자산이나 전용 글꼴을 포함하지 않습니다.
+예시 로고는 직접 제작한 **YOUR LOGO** 이미지입니다. 원본과 표지·날짜·요약·본문의 위치, 여백, 표 테두리와 크기가 같습니다. 글꼴과 로고만 일반용으로 바꿨습니다. 특정 기업의 자산이나 전용 글꼴을 포함하지 않습니다.
 
 - **로고:** `assets/logo.png`를 원하는 PNG로 교체하세요. 생성할 때 파일을 다시 읽고 비율을 유지합니다. 가로로 긴 작은 이미지가 적합합니다.
-- **소속·작성자·글꼴:** `report_settings.json`을 메모장으로 편집하세요. 기본 보고서 글꼴은 Windows의 **맑은 고딕**입니다. 지정한 글꼴은 문서를 여는 PC에도 설치되어 있어야 합니다.
+- **대시보드에서 변경:** 상단 **보고서 설정**에서 작성자·글꼴을 입력하고 로고 이미지를 선택한 뒤 저장하세요. 다음 생성부터 적용되며 PC를 다시 켜도 유지됩니다.
+- **파일로 변경:** `report_settings.json`에서 기본 작성자·글꼴·로고 경로를 편집할 수 있습니다. 대시보드에서 저장한 설정은 `data/report_settings.json`에 따로 보관하며 우선 적용합니다. 기본 보고서 글꼴은 Windows의 **맑은 고딕**입니다. 지정한 글꼴은 문서를 여는 PC에도 설치되어 있어야 합니다.
 - **다른 이미지:** `assets` 안의 PNG·JPEG·GIF 경로를 `logo`에 지정할 수 있습니다. `"logo": ""`이면 로고를 생략합니다. SVG는 편집용 원본입니다.
+
+![작성자와 글꼴, 로고를 화면에서 변경하는 보고서 설정](docs/images/settings.jpg)
 
 ```json
 {
-  "organization": "NEWSROOM",
   "author": "뉴스 클리핑 담당자",
   "font": "맑은 고딕",
   "logo": "assets/logo.png"
 }
 ```
+
+표지 로고의 프레임은 원본과 같은 위치와 크기를 유지합니다. 긴 가로형 이미지를 권장하며 작은 이미지를 사용하면 텍스트 복사가 가벼워집니다.
 
 대시보드는 기존 시스템 글꼴 스택을 사용합니다. 별도의 웹 글꼴을 내려받지 않으며 보고서에도 글꼴 파일을 삽입하지 않습니다. Noto Sans KR 등 다른 글꼴을 쓰려면 해당 PC에 먼저 설치하세요.
 
@@ -79,7 +83,7 @@ macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 
 
 ```powershell
 python -B -m unittest discover -s tests
-python -B tools/create_template.py
+python -B tools/check_template.py
 python -B tools/package_release.py
 ```
 

@@ -334,6 +334,47 @@ def schema_article(nodes, source_url="", headline=""):
     return best if not target or score(best) >= 1.2 else {}
 
 
+def embedded_story(content, final):
+    """Read a public Arc story JSON value, without executing scripts or scanning feeds."""
+    match = re.search(r'\bFusion\.globalContent\s*=\s*(\{)', content)
+    if not match:
+        return ""
+    try:
+        story, _ = json.JSONDecoder().raw_decode(content, match.start(1))
+    except (ValueError, RecursionError):
+        return ""
+    if not isinstance(story, dict) or story.get("type") != "story":
+        return ""
+    canonical = story.get("canonical_url") or story.get("website_url")
+    if not isinstance(canonical, str):
+        return ""
+    target, current = urlsplit(urljoin(final, canonical)), urlsplit(final)
+    if target.hostname != current.hostname or target.path.rstrip("/") != current.path.rstrip("/"):
+        return ""
+    restrictions = story.get("content_restrictions", {})
+    if not isinstance(restrictions, dict) or str(restrictions.get("content_code", "0")) not in ("0", ""):
+        return ""
+    if any(story.get(key) is True for key in ("is_paid", "is_premium", "subscriber_only")):
+        return ""
+    elements = story.get("content_elements")
+    if not isinstance(elements, list) or len(elements) > 1500:
+        return ""
+    fragments = []
+    for item in elements:
+        if not isinstance(item, dict):
+            continue
+        kind, text = item.get("type"), item.get("content")
+        if kind in ("text", "header", "quote") and isinstance(text, str):
+            tag = "h2" if kind == "header" else "p"
+            fragments.append(f'<{tag}>{text}</{tag}>')
+        elif kind == "image" and isinstance(item.get("url"), str):
+            caption = item.get("caption", "")
+            caption = caption if isinstance(caption, str) else ""
+            fragments.append('<figure><img src="' + html.escape(item["url"], quote=True) + '" alt="' +
+                             html.escape(caption, quote=True) + '"><figcaption>' + caption + '</figcaption></figure>')
+    return '<article itemprop="articleBody">' + "".join(fragments) + '</article>' if fragments else ""
+
+
 def parse_article_page(final, content):
     parser = ArticleHTML(final)
     parser.feed(content)
@@ -355,9 +396,19 @@ def parse_article_page(final, content):
     author_names = [author.get("name", "") if isinstance(author,dict) else author for author in authors]
     images = [urljoin(final, item) for item in image_values(info.get("image"))]
     publication = page_publisher(parser, info, title)
-    extracted = parser.extract(structured=info.get("articleBody", ""), schema_images=images,
-                               author_images=author_images, author_names=author_names,
-                               headline=title, publisher=publication)
+    options = dict(structured=info.get("articleBody", ""), schema_images=images,
+                   author_images=author_images, author_names=author_names,
+                   headline=title, publisher=publication)
+    try:
+        extracted = parser.extract(**options)
+    except ValueError:
+        fragment = embedded_story(content, final)
+        if not fragment:
+            raise
+        embedded = ArticleHTML(final)
+        embedded.feed(fragment)
+        extracted = embedded.extract(**options)
+        extracted["method"] = "embedded"
     body = clean_article_body(extracted["body"], final, publication)
     if not title or len(body) < 80:
         raise ValueError("본문 영역을 찾을 수 없습니다.")

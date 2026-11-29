@@ -211,3 +211,7 @@ dialog::backdrop { background: #102d35a0; backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.topbar-actions { display:flex; align-items:center; gap:16px; }
+.report-logo-preview { display:block; max-width:220px; max-height:64px; object-fit:contain; margin:12px 0; }
+@media(max-width:520px) { .topbar-actions { gap:8px; } .topbar-actions .local { display:none; } }

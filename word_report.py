@@ -261,7 +261,7 @@ def fill_article_tails(document, count):
                 props = doc.createElementNS(W, "w:trPr")
                 height = doc.createElementNS(W, "w:trHeight")
                 # Reserve room for this template's heading, metadata rows and cell margins.
-                height.setAttribute("w:val", "12300" if index == 0 else "12800")
+                height.setAttribute("w:val", "12500" if index == 0 else "13040")
                 height.setAttribute("w:hRule", "atLeast")
                 props.appendChild(height)
                 content.insertBefore(props, content.firstChild)
@@ -318,37 +318,42 @@ def appearance_parts(source, doc, rels, types, settings, logo, unused):
     styles = minidom.parseString(source.read("word/styles.xml"))
     apply_font(styles, settings["font"])
     fonts = minidom.parseString(f'<w:fonts xmlns:w="{W}"/>')
-    font = fonts.createElementNS(W,"w:font")
-    font.setAttribute("w:name",settings["font"])
+    font = fonts.createElementNS(W, "w:font")
+    font.setAttribute("w:name", settings["font"])
     fonts.documentElement.appendChild(font)
-    parts = {"word/styles.xml":styles.toxml(encoding="utf-8"),"word/fontTable.xml":fonts.toxml(encoding="utf-8")}
+    parts = {"word/styles.xml": styles.toxml(encoding="utf-8"),
+             "word/fontTable.xml": fonts.toxml(encoding="utf-8")}
     target = f"media/report-logo.{logo['extension']}" if logo else ""
     for relation in list(rels.getElementsByTagName("Relationship")):
-        if relation.getAttribute("Id") == "rIdLogo":
-            unused.add("word/"+relation.getAttribute("Target"))
+        if relation.getAttribute("Id") == "rId5":
+            unused.add("word/" + relation.getAttribute("Target"))
             if logo:
-                relation.setAttribute("Target",target)
+                relation.setAttribute("Target", target)
             else:
                 relation.parentNode.removeChild(relation)
     if logo:
-        parts["word/"+target] = logo["data"]
-        defaults = {node.getAttribute("Extension") for node in types.getElementsByTagName("Default")}
+        parts["word/" + target] = logo["data"]
+        defaults = {n.getAttribute("Extension") for n in types.getElementsByTagName("Default")}
         if logo["extension"] not in defaults:
-            node=types.createElementNS(types.documentElement.namespaceURI,"Default")
-            node.setAttribute("Extension",logo["extension"])
-            node.setAttribute("ContentType","image/"+logo["extension"])
+            node = types.createElementNS(types.documentElement.namespaceURI, "Default")
+            node.setAttribute("Extension", logo["extension"])
+            node.setAttribute("ContentType", "image/" + logo["extension"])
             types.documentElement.appendChild(node)
     for drawing in list(doc.getElementsByTagName("w:drawing")):
-        if not any(n.getAttribute("r:embed")=="rIdLogo" for n in drawing.getElementsByTagName("a:blip")):
+        if not any(n.getAttribute("r:embed") == "rId5" for n in drawing.getElementsByTagName("a:blip")):
             continue
         if not logo:
             drawing.parentNode.removeChild(drawing)
             continue
-        scale=min(170*12700/logo["width"],50*12700/logo["height"])
-        for tag in ("wp:extent","a:ext"):
-            for node in drawing.getElementsByTagName(tag):
-                node.setAttribute("cx",str(int(logo["width"]*scale)))
-                node.setAttribute("cy",str(int(logo["height"]*scale)))
+        # Keep the retained frame, paragraph and position exactly as supplied.
+        extent = drawing.getElementsByTagName("wp:extent")[0]
+        frame = int(extent.getAttribute("cx")) / int(extent.getAttribute("cy"))
+        ratio = logo["width"] / logo["height"]
+        horizontal = max(0, round((1 - ratio/frame) * 50000))
+        vertical = max(0, round((1 - frame/ratio) * 50000))
+        for rect in drawing.getElementsByTagName("a:fillRect"):
+            for name, value in (("l", horizontal), ("r", horizontal), ("t", vertical), ("b", vertical)):
+                rect.setAttribute(name, str(value))
     return parts
 
 
@@ -365,7 +370,7 @@ def build_docx(articles, dispatch, fonts=False):
         apply_font(doc, settings["font"])
         for node in doc.getElementsByTagName("w:t"):
             if node.firstChild:
-                node.firstChild.data = node.firstChild.data.replace("{{organization}}", settings["organization"]).replace("{{author}}", settings["author"])
+                node.firstChild.data = node.firstChild.data.replace("{{author}}", settings["author"])
         date_rows = children(dates, "tr")
         summary_rows = children(summary, "tr")
         title_row = summary_rows[1].cloneNode(True)

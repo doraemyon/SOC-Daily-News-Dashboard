@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 from uuid import uuid4
 
 import calendar_kr as calendar
+from branding import report_settings, report_logo, save_settings
 from content_extract import VERSION as EXTRACTOR_VERSION, topical_photo, UNRELATED_PHOTO
 from news import (
     article_url, article_summary, cached_article_image, clean_article_body, display_published,
@@ -183,6 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if not path.startswith("/api/"):
             return True
+        if path == "/api/report-logo" and self.command == "GET" and self.headers.get("Sec-Fetch-Site") == "same-origin":
+            return self.headers.get("Origin") in (None, self.server.origin)
         return (
             self.headers.get("X-Report-Client") == "dashboard"
             and self.headers.get("Origin") in (None, self.server.origin)
@@ -197,6 +200,11 @@ class Handler(BaseHTTPRequestHandler):
             if url.path in STATIC:
                 name, kind = STATIC[url.path]
                 return self.write((ROOT / name).read_bytes(), kind)
+            if url.path == "/api/report-settings":
+                return self.answer(report_settings())
+            if url.path == "/api/report-logo":
+                logo = report_logo(report_settings())
+                return self.write(logo["data"], "image/" + logo["extension"]) if logo else self.write(b"", "image/png", 204)
             if url.path == "/api/plan":
                 value = parse_qs(url.query).get("date", [None])[0]
                 anchor = calendar.valid_date(value) if value else calendar.today()
@@ -244,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError("입력 형식을 확인하세요.")
+            if path == "/api/report-settings":
+                with self.server.guard:
+                    settings = save_settings(data)
+                return self.answer({"settings": settings, "message": "저장했습니다. 다음 보고서 생성부터 적용됩니다."})
             if path == "/api/parse":
                 return self.answer(self.server.honeypot.resolve_many(parse_input(string(data.get("text", ""), 200_000)), self.server.public_requests))
             if path == "/api/honeypot/resolve":

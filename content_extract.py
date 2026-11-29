@@ -5,7 +5,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urljoin, urlsplit, urlunsplit
 
-VERSION = 3
+VERSION = 4
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 BLOCK = set('p div section article main li blockquote pre td h1 h2 h3 h4 figure figcaption center'.split())
 RECORD = set('p li blockquote pre td h1 h2 h3 h4'.split())

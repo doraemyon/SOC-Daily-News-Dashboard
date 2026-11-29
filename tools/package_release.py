@@ -11,7 +11,7 @@ FILES = (
     'assets/logo.png', 'assets/logo.svg', 'data/holidays.json',
     'data/calendar_api.example.json', 'README.md', 'LICENSE',
     'docs/USER_GUIDE.md', 'docs/DEPLOYMENT.md', 'docs/images/dashboard.jpg',
-    'docs/images/report.jpg', 'docs/images/flow.svg',
+    'docs/images/report.jpg', 'docs/images/flow.svg', 'docs/images/settings.jpg',
 )
 
 

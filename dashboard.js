@@ -91,6 +91,7 @@ function updateControls() {
   byId("open-honeypot").disabled = busy || !currentPlan;
   byId("anchor-date").disabled = busy;
   byId("calendar-settings").disabled = busy || !currentPlan;
+  byId("report-settings").disabled = busy;
   byId("include-images").disabled = busy || !currentPlan;
   input.disabled = busy;
   document.querySelector(".composer").setAttribute("aria-busy", String(busy));
@@ -660,6 +661,46 @@ byId("export").onclick = async () => {
     setBusy(false);
     refreshExport();
   }
+};
+
+byId("report-settings").onclick = async () => {
+  const dialog = byId("report-settings-dialog");
+  byId("report-settings-message").textContent = "설정을 읽는 중…";
+  byId("report-logo-file").value = "";
+  dialog.showModal();
+  try {
+    const config = await api("report-settings");
+    byId("report-author").value = config.author;
+    byId("report-font").value = config.font;
+    byId("report-use-logo").checked = Boolean(config.logo);
+    byId("report-logo-preview").hidden = !config.logo;
+    if (config.logo) byId("report-logo-preview").src = "/api/report-logo?time=" + Date.now();
+    byId("report-settings-message").textContent = "설정은 이 PC에 저장되며 다음 보고서부터 적용됩니다.";
+  } catch(error) { byId("report-settings-message").textContent = error.message; }
+};
+byId("report-settings-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = byId("save-report-settings");
+  button.disabled = true;
+  const message = byId("report-settings-message");
+  try {
+    const file = byId("report-logo-file").files[0];
+    if (file && file.size > 8_000_000) throw new Error("로고는 8MB 이하로 선택하세요.");
+    const logoData = file ? await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("로고 파일을 읽을 수 없습니다."));
+      reader.readAsDataURL(file);
+    }) : "";
+    const saved = await api("report-settings", {author:byId("report-author").value,
+      font:byId("report-font").value, useLogo:byId("report-use-logo").checked, logoData});
+    message.textContent = saved.message;
+    byId("report-logo-file").value = "";
+    byId("report-logo-preview").hidden = !saved.settings.logo;
+    if(saved.settings.logo) byId("report-logo-preview").src = "/api/report-logo?time=" + Date.now();
+    clearReview();
+  } catch(error) { message.textContent = error.message; }
+  finally { button.disabled = false; }
 };
 
 loadPlan();

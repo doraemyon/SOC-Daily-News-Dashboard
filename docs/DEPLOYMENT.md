@@ -18,7 +18,7 @@ python -B -m unittest discover -s tests
 python -B tools/package_release.py
 ```
 
-배포 ZIP은 지정 파일만 포함합니다. `.gitignore`와 배포 도구는 실제 키·기사 초안·이미지 캐시·생성 문서를 제외합니다. 양식은 `tools/create_template.py`에서 표준 라이브러리로 새로 만들 수 있습니다. 로고를 교체할 때 양식을 다시 만들 필요는 없습니다.
+배포 ZIP은 지정 파일만 포함합니다. `.gitignore`와 배포 도구는 실제 키·기사 초안·이미지 캐시·생성 문서를 제외합니다. `template.docx`가 기준 양식이며 새 양식으로 재생성하지 않습니다. `tools/check_template.py`로 표·문단·페이지 배치가 기준과 같은지 검사합니다. 로고를 교체할 때 양식을 다시 만들 필요는 없습니다.
 
 공휴일 API는 한국천문연구원 특일 정보의 `https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo`를 사용합니다. 각 사용자가 자기 키와 활용 기간을 등록합니다. 만료 안내 후에도 저장된 달력은 계속 사용할 수 있습니다.
 

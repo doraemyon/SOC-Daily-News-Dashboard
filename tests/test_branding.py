@@ -20,12 +20,11 @@ class Appearance(unittest.TestCase):
             return report.build_docx([self.article], date(2026, 11, 30))
 
     def test_configured_font_author_and_logo_are_applied(self):
-        settings = {**branding.DEFAULTS, 'font': '돋움', 'author': '보고서 작성자', 'organization': 'TEST TEAM'}
+        settings = {**branding.DEFAULTS, 'font': '돋움', 'author': '보고서 작성자'}
         with ZipFile(io.BytesIO(self.document(settings))) as archive:
             self.assertEqual(archive.read('word/media/report-logo.png'), (branding.ROOT/'assets/logo.png').read_bytes())
             doc = minidom.parseString(archive.read('word/document.xml'))
             self.assertTrue(all(n.getAttribute('w:eastAsia')=='돋움' for n in doc.getElementsByTagName('w:rFonts')))
-            self.assertIn('TEST TEAM', doc.toxml())
             self.assertIn('보고서 작성자', doc.toxml())
             self.assertFalse(any('/fonts/' in n for n in archive.namelist()))
 

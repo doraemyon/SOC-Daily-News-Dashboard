@@ -27,8 +27,9 @@ class LightweightWordText(unittest.TestCase):
         self.assertFalse(any('/fonts/' in name for name in self.parts))
         fonts=self.parts['/word/fontTable.xml']
         self.assertFalse(any(n.localName.startswith('embed') for n in fonts.getElementsByTagNameNS(report.W,'*')))
-        relations=self.parts['/word/_rels/fontTable.xml.rels']
-        self.assertFalse(any(n.getAttribute('Type').endswith('/font') for n in relations.getElementsByTagName('Relationship')))
+        relations=self.parts.get('/word/_rels/fontTable.xml.rels')
+        if relations:
+            self.assertFalse(any(n.getAttribute('Type').endswith('/font') for n in relations.getElementsByTagName('Relationship')))
 
     def test_content_font_names_and_logo_remain_identical(self):
         with ZipFile(io.BytesIO(self.document)) as source:
