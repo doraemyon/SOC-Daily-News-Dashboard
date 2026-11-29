@@ -5,7 +5,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urljoin, urlsplit, urlunsplit
 
-VERSION = 4
+VERSION = 5
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 BLOCK = set('p div section article main li blockquote pre td h1 h2 h3 h4 figure figcaption center'.split())
 RECORD = set('p li blockquote pre td h1 h2 h3 h4'.split())
@@ -128,6 +128,7 @@ class ContentDocument(HTMLParser):
         self.stack = [self.root]
         self.nodes = [self.root]
         self.meta, self.schema = {}, []
+        self.date_text = {}
         self.script = None
         self.limited = False
         self.sequence = 0
@@ -166,6 +167,9 @@ class ContentDocument(HTMLParser):
         node = Node(tag, attrs, self.stack[-1], self.sequence, blocked)
         node.parent.children.append(node)
         self.nodes.append(node)
+        date_names = tokens(attrs.get('id', '') + ' ' + attrs.get('class', '') + ' ' + attrs.get('itemprop', ''))
+        if tag in ('time', 'header', 'h1', 'h2', 'h3') or date_names & {'date', 'time', 'datetime', 'dateline', 'timestamp', 'published', 'publish', 'pubdate', 'regdate', 'byline', 'info'}:
+            self.date_text[node] = ''
         if tag not in VOID:
             self.stack.append(node)
 
@@ -189,6 +193,12 @@ class ContentDocument(HTMLParser):
     def handle_data(self, data):
         if self.script is not None:
             self.script.append(data)
+        # Publication headers may be excluded from article prose; retain only a small
+        # separate text sample for dates, without adding any header to the body.
+        if not self.limited and not any(n.tag in ('script', 'style', 'noscript', 'svg', 'template') for n in self.stack):
+            for node in self.stack[-8:]:
+                if node in self.date_text and len(self.date_text[node]) < 512:
+                    self.date_text[node] = (self.date_text[node] + data)[:512]
         if not self.limited and not self.stack[-1].blocked:
             self.sequence += 1
             self.stack[-1].children.append(Text(data,self.sequence))

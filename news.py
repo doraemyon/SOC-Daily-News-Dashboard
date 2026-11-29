@@ -9,10 +9,12 @@ import struct
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from content_extract import ContentDocument, VERSION, person_image, UI as CONTENT_UI, BYLINE as CONTENT_BYLINE
+from content_extract import ancestors, within, tokens, sentences
 from publishers import PUBLISHERS, publisher_name, page_publisher
 
 URL = re.compile(r"https?://[^\s<>]+", re.I)
@@ -236,23 +238,182 @@ def public_page(url, headers=None):
         return final, data.decode("utf-8", errors="replace")
 
 
+PUBLISHED_STAMP = re.compile(
+    r'(?<!\d)(?P<year>\d{4})\s*(?:년|[-./])\s*(?P<month>\d{1,2})\s*(?:월|[-./])\s*'
+    r'(?P<day>\d{1,2})(?:\s*일|\.)?(?:\s*\([^()\d]{1,10}\))?[T\s]+'
+    r'(?:(?P<period>오전|오후|am|pm)\s*)?(?P<hour>\d{1,2})\s*(?::|시)\s*(?P<minute>\d{1,2})(?!\d)'
+    r'(?:\s*분)?(?::(?P<second>\d{2})(?:\.\d+)?|\s*(?P<second_kr>\d{1,2})초)?(?:\s*(?P<period_after>am|pm))?'
+    r'(?:\s*(?P<zone>(?:GMT|UTC)?[+-]\d{2}:?\d{2}|KST|JST|GMT|UTC|Z))?', re.I)
+PUBLICATION_LABEL = re.compile(r'최초\s*(?:입력|등록|게시|발행)|입력|승인|등록|발행|게시|작성|published|posted|수정|업데이트|최종|갱신|modified|updated|revised', re.I)
+MODIFIED_LABEL = re.compile(r'수정|업데이트|최종|갱신|modified|updated|revised', re.I)
+
+
 def display_published(value):
-    value = value.strip().strip("()")
-    if not re.search(r"\d{1,2}:\d{2}", value):
+    """Normalize explicit timestamps to Korean local time; never invent a clock time."""
+    if not isinstance(value, str):
         return ""
+    value = re.sub(r'\s+', ' ', html.unescape(value)).strip().strip('()')
+    if not re.search(r'\d{1,2}\s*[:시]\s*\d{1,2}', value):
+        return ""
+    numeric_zone = re.search(r'[+-](\d{2}):?(\d{2})\s*$', value)
+    if numeric_zone and (int(numeric_zone[1]) >= 24 or int(numeric_zone[2]) >= 60):
+        return ""
+    kst = timezone(timedelta(hours=9))
     try:
-        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if stamp.tzinfo is not None:
-            stamp = stamp.astimezone(timezone(timedelta(hours=9)))
-        return stamp.strftime("%Y-%m-%d %H:%M")
+        stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
     except ValueError:
-        match = re.search(r"(\d{4})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})\D+(\d{1,2}):(\d{2})", value)
-        if match:
-            try:
-                return datetime(*map(int, match.groups())).strftime("%Y-%m-%d %H:%M")
-            except ValueError:
-                pass
-    return ""
+        match = PUBLISHED_STAMP.search(value)
+        try:
+            if match:
+                year, month, day, hour, minute = [int(match[name]) for name in ('year','month','day','hour','minute')]
+                period = (match['period'] or match['period_after'] or '').lower()
+                if period:
+                    if not 1 <= hour <= 12:
+                        return ""
+                    hour = hour % 12 + (12 if period in ('pm', '오후') else 0)
+                zone = (match['zone'] or '').upper()
+                offset = kst
+                if zone in ('UTC', 'GMT', 'Z'):
+                    offset = timezone.utc
+                elif zone and zone not in ('KST', 'JST'):
+                    raw = zone.removeprefix('GMT').removeprefix('UTC').replace(':', '')
+                    if int(raw[3:]) >= 60:
+                        return ""
+                    offset = timezone(timedelta(minutes=(1 if raw[0] == '+' else -1) * (int(raw[1:3])*60 + int(raw[3:]))))
+                stamp = datetime(year, month, day, hour, minute, int(match['second'] or match['second_kr'] or 0), tzinfo=offset)
+            else:
+                stamp = parsedate_to_datetime(re.sub(r'\b(?:KST|JST)\b', '+0900', value, flags=re.I))
+                unknown = re.search(r'\d{1,2}:\d{2}(?::\d{2})?\s+([A-Za-z]{2,8})\b', value)
+                if stamp.tzinfo is None and unknown and unknown[1].upper() not in ('KST','JST'):
+                    return ""
+        except (ValueError, TypeError, OverflowError):
+            return ""
+    try:
+        return (stamp.astimezone(kst) if stamp.tzinfo else stamp).strftime('%Y-%m-%d %H:%M')
+    except (ValueError, OverflowError):
+        return ""
+
+
+def publication_date(parser, info, headline=''):
+    """Resolve the main article's publication time from independent metadata and header evidence."""
+    structured = display_published(info.get('datePublished'))
+    if structured:
+        return structured
+    heading_key = lambda value: re.sub(r'\W+', '', html.unescape(value)).casefold()
+    title = heading_key(headline)
+    def text(node):
+        return re.sub(r'\s+', ' ', parser.date_text.get(node, '') or node.text).strip()
+    headings = [n for n in parser.nodes if n.tag in ('h1','h2','h3') and text(n)]
+    matched = {n for n in headings if title and (heading_key(text(n)) == title or
+               (len(heading_key(text(n))) >= 8 and heading_key(text(n)) in title))}
+    def article_root(node):
+        return next((n for n in ancestors(node) if n.tag == 'article' or re.search(r'(?:NewsArticle|/Article)\b', n.attrs.get('itemtype',''))), None)
+    selected = getattr(parser, 'selected', None)
+    primary = article_root(selected) if selected else None
+    prose = [n.order for n in parser.records(selected) if n.tag not in ('h1','h2','h3','h4') and sentences(n.text,n.links)] if selected else []
+    first_prose = min(prose, default=float('inf'))
+    excluded = {'related','recommended','recommend','ranking','popular','latest','comments','comment','profile','weather','clock','navigation','menu'}
+    candidates = []
+    known_meta = {'article:published_time','datepublished','pubdate','publishdate','pub_date','publish_date',
+                  'parsely-pub-date','sailthru.date','dc.date.issued','dcterms.issued','citation_publication_date'}
+
+    def add(value, rank, node):
+        stamp = display_published(value)
+        if stamp:
+            candidates.append((rank, -node.order, stamp))
+
+    for node in parser.nodes:
+        names = ' '.join(node.attrs.get(k,'') for k in ('property','name','itemprop','id','class'))
+        words = tokens(names)
+        declared = bool(words & {'published','publish','pubdate','pubtime','publishdate','issued','publication'})
+        value = text(node)
+        labeled = len(value) <= 240 and bool(PUBLICATION_LABEL.search(value) and PUBLISHED_STAMP.search(value))
+        date_words = {'date','time','dateline','datetime','timestamp','regdate'}
+        date_attributes = any(k in ('datetime','data-date-time','data-published-time') or tokens(k) & {'published','publish','pubdate','pubtime'} for k in node.attrs)
+        if not (node.tag in ('meta','time') or declared or words & date_words or date_attributes or labeled):
+            continue
+        chain = list(ancestors(node))
+        if any(n.tag in ('aside','nav','h1','h2','h3','h4','blockquote','q') or 'Person' in n.attrs.get('itemtype','') or tokens(n.attrs.get('class','')+' '+n.attrs.get('id','')) & excluded for n in chain):
+            continue
+        root = article_root(node)
+        if primary is not None and root is not None and root is not primary:
+            continue
+        modified = bool(words & {'modified','updated','update','revised','edited','lastmod','lastmodified'})
+        if modified:
+            continue
+        in_head = any(n.tag == 'head' for n in chain) or (
+            node.tag == 'meta' and node.parent is not None
+            and node.parent.tag in ('document','html','body') and node.order < first_prose)
+        near_title = None
+        for parent in chain:
+            if parent.tag in ('html','body','document'):
+                break
+            inside = [h for h in headings if within(h, parent)]
+            if inside:
+                near_title = any(h in matched for h in inside)
+                break
+        in_article = near_title if near_title is not None else (primary is not None and root is primary)
+        if any(n.tag == 'footer' for n in chain) and not (declared and in_article):
+            continue
+        if node.tag == 'meta' and (in_head or in_article):
+            key = (node.attrs.get('property') or node.attrs.get('name') or node.attrs.get('itemprop') or '').lower()
+            if declared or key in known_meta:
+                add(node.attrs.get('content'), 95, node)
+            elif key == 'date':
+                add(node.attrs.get('content'), 40, node)
+            continue
+        if not in_article:
+            continue
+        if not declared:
+            is_update = False
+            for parent in chain[1:4]:
+                parent_words = tokens(parent.attrs.get('class','')+' '+parent.attrs.get('id','')+' '+parent.attrs.get('itemprop',''))
+                if parent_words & {'modified','updated','update','revised','edited','lastmod','lastmodified'}:
+                    is_update = True
+                    break
+                if selected and within(selected, parent):
+                    break
+                context = text(parent)
+                if len(context) > 240:
+                    continue
+                position = context.find(value) if value else -1
+                prefix = context[:position] if position >= 0 else context
+                labels = list(PUBLICATION_LABEL.finditer(prefix))
+                if labels:
+                    is_update = bool(MODIFIED_LABEL.search(labels[-1].group()))
+                    break
+            if is_update:
+                continue
+        for key, attr_value in node.attrs.items():
+            keys = tokens(key)
+            if keys & {'published','publish','pubdate','pubtime'}:
+                add(attr_value, 90, node)
+            elif key in ('datetime','content','value') and declared:
+                add(attr_value, 90, node)
+            elif key in ('datetime','data-date-time','data-published-time') and node.order < first_prose:
+                add(attr_value, 65, node)
+        if selected and within(selected, node):
+            continue
+        for heading in matched:
+            value = value.replace(text(heading), '')
+        # Long narrative, quotes and the body itself are not publication-date fields.
+        if len(value) > 240 or (node.order >= first_prose and not declared):
+            continue
+        date_field = node.tag == 'time' or bool(words & date_words) or declared or labeled
+        if not date_field:
+            continue
+        for match in PUBLISHED_STAMP.finditer(value):
+            labels = list(PUBLICATION_LABEL.finditer(value[:match.start()]))
+            label = labels[-1].group() if labels else ''
+            if label and MODIFIED_LABEL.search(label):
+                continue
+            if label or declared:
+                add(match.group(), 85, node)
+            elif node.order < first_prose:
+                add(match.group(), 60, node)
+        if node.tag == 'time' and node.order < first_prose and not MODIFIED_LABEL.search(value):
+            add(value, 60, node)
+    return max(candidates)[2] if candidates else ""
 
 
 def image_dimensions(data):
@@ -416,10 +577,9 @@ def parse_article_page(final, content):
     photos = list({urljoin(final, image["url"]): {
         **image, "url": urljoin(final, image["url"])
     } for image in photos if is_article_image(image["url"])}.values())
-    stamp = next((value for value in (info.get("datePublished"), meta.get("article:published_time"),
-                  meta.get("datepublished"), meta.get("data-date-time")) if isinstance(value,str) and value.strip()), "")
+    stamp = publication_date(parser, info, title)
     result = {"title": title, "press": publication,
-            "published": display_published(stamp) or stamp, "summary": article_summary(body),
+            "published": stamp, "summary": article_summary(body),
             "body": body, "resolved": final, "images": photos}
     result["extraction"] = {"version": VERSION, "method": extracted["method"],
                             "warnings": extracted["warnings"], "fingerprint": content_fingerprint(result)}
