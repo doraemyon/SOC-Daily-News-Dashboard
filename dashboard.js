@@ -18,6 +18,9 @@ let busy = false;
 let inspected;
 let calendarStatus = {};
 let preparedWordText = "";
+let pendingReportLogo = null;
+let reportLogoObjectUrl = "";
+let savedReportLogoUrl = "";
 let honeypotPage = 1;
 let honeypotLoading = false;
 const honeypotSelected = new Map();
@@ -663,18 +666,68 @@ byId("export").onclick = async () => {
   }
 };
 
+function clearPendingReportLogo() {
+  pendingReportLogo = null;
+  byId("report-logo-file").value = "";
+  if (reportLogoObjectUrl) URL.revokeObjectURL(reportLogoObjectUrl);
+  reportLogoObjectUrl = "";
+}
+
+function renderReportLogo() {
+  const previewUrl = pendingReportLogo ? reportLogoObjectUrl : savedReportLogoUrl;
+  const image = byId("report-logo-preview");
+  image.hidden = !previewUrl;
+  if (previewUrl) image.src = previewUrl;
+  else image.removeAttribute("src");
+  byId("report-logo-placeholder").toggleAttribute("hidden", Boolean(previewUrl));
+  byId("report-logo-title").textContent = pendingReportLogo ? "새 로고가 선택됐습니다" : savedReportLogoUrl ? "로고 이미지 변경" : "로고 이미지 선택";
+  const details = byId("report-logo-details");
+  details.textContent = pendingReportLogo
+    ? pendingReportLogo.name + " · " + (pendingReportLogo.size / 1024).toLocaleString("ko-KR", {maximumFractionDigits: 1}) + " KB"
+    : "PNG, JPEG, GIF · 최대 8MB";
+  details.title = pendingReportLogo?.name || "";
+  byId("choose-report-logo").classList.toggle("has-selection", Boolean(pendingReportLogo));
+  const disabled = !byId("report-use-logo").checked || byId("save-report-settings").disabled;
+  byId("report-logo-file").disabled = disabled;
+  byId("choose-report-logo").classList.toggle("is-disabled", disabled);
+  byId("cancel-report-logo").hidden = !pendingReportLogo;
+}
+
+byId("report-logo-file").onchange = () => {
+  const file = byId("report-logo-file").files[0];
+  if (!file) return;
+  clearPendingReportLogo();
+  const message = byId("report-settings-message");
+  if (file.size > 8_000_000 || (file.type && !["image/png", "image/jpeg", "image/gif"].includes(file.type))) {
+    message.textContent = "8MB 이하의 PNG, JPEG 또는 GIF 이미지를 선택하세요.";
+  } else {
+    pendingReportLogo = file;
+    reportLogoObjectUrl = URL.createObjectURL(file);
+    message.textContent = "미리보기를 확인한 뒤 설정을 저장하세요.";
+  }
+  renderReportLogo();
+};
+byId("cancel-report-logo").onclick = () => {
+  clearPendingReportLogo();
+  renderReportLogo();
+  byId("report-settings-message").textContent = "선택을 취소했습니다. 현재 저장된 로고를 사용합니다.";
+};
+byId("report-use-logo").onchange = renderReportLogo;
+byId("report-settings-dialog").onclose = clearPendingReportLogo;
+
 byId("report-settings").onclick = async () => {
   const dialog = byId("report-settings-dialog");
   byId("report-settings-message").textContent = "설정을 읽는 중…";
-  byId("report-logo-file").value = "";
+  clearPendingReportLogo();
+  byId("report-logo-file").disabled = true;
   dialog.showModal();
   try {
     const config = await api("report-settings");
     byId("report-author").value = config.author;
     byId("report-font").value = config.font;
     byId("report-use-logo").checked = Boolean(config.logo);
-    byId("report-logo-preview").hidden = !config.logo;
-    if (config.logo) byId("report-logo-preview").src = "/api/report-logo?time=" + Date.now();
+    savedReportLogoUrl = config.logo ? "/api/report-logo?time=" + Date.now() : "";
+    renderReportLogo();
     byId("report-settings-message").textContent = "설정은 이 PC에 저장되며 다음 보고서부터 적용됩니다.";
   } catch(error) { byId("report-settings-message").textContent = error.message; }
 };
@@ -682,9 +735,11 @@ byId("report-settings-form").onsubmit = async event => {
   event.preventDefault();
   const button = byId("save-report-settings");
   button.disabled = true;
+  byId("report-logo-file").disabled = true;
+  byId("cancel-report-logo").disabled = true;
   const message = byId("report-settings-message");
   try {
-    const file = byId("report-logo-file").files[0];
+    const file = byId("report-use-logo").checked ? pendingReportLogo : null;
     if (file && file.size > 8_000_000) throw new Error("로고는 8MB 이하로 선택하세요.");
     const logoData = file ? await new Promise((resolve,reject) => {
       const reader = new FileReader();
@@ -695,12 +750,15 @@ byId("report-settings-form").onsubmit = async event => {
     const saved = await api("report-settings", {author:byId("report-author").value,
       font:byId("report-font").value, useLogo:byId("report-use-logo").checked, logoData});
     message.textContent = saved.message;
-    byId("report-logo-file").value = "";
-    byId("report-logo-preview").hidden = !saved.settings.logo;
-    if(saved.settings.logo) byId("report-logo-preview").src = "/api/report-logo?time=" + Date.now();
+    clearPendingReportLogo();
+    savedReportLogoUrl = saved.settings.logo ? "/api/report-logo?time=" + Date.now() : "";
     clearReview();
   } catch(error) { message.textContent = error.message; }
-  finally { button.disabled = false; }
+  finally {
+    button.disabled = false;
+    byId("cancel-report-logo").disabled = false;
+    renderReportLogo();
+  }
 };
 
 loadPlan();

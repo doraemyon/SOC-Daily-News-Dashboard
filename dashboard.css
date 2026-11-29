@@ -213,5 +213,27 @@ dialog::backdrop { background: #102d35a0; backdrop-filter: blur(3px); }
 }
 
 .topbar-actions { display:flex; align-items:center; gap:16px; }
-.report-logo-preview { display:block; max-width:220px; max-height:64px; object-fit:contain; margin:12px 0; }
+#report-settings-form { display: grid; gap: 14px; }
+#report-settings-form .dialog-head { margin-bottom: 3px; }
+#report-settings-form > label:not(.checkbox-line) { display: grid; gap: 7px; font-size: .83rem; font-weight: 700; }
+#report-settings-form > label > input { font-weight: 400; }
+.report-logo-field > .checkbox-line { margin: 2px 0 10px; }
+.logo-upload { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 100px; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #f7faf9; color: inherit; text-align: left; font-weight: 400; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+.logo-upload:hover:not(.is-disabled) { border-color: #87b9ab; background: #eef7f3; box-shadow: 0 3px 12px #00685d0a; }
+.logo-upload:focus-within { outline: 3px solid #40ab98; outline-offset: 3px; }
+.logo-upload-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; margin: 0; opacity: 0; cursor: inherit; }
+.logo-upload.has-selection { border-color: #87b9ab; background: #f0f8f4; }
+.logo-upload.is-disabled { opacity: .5; cursor: default; }
+.logo-upload-thumbnail { display: grid; place-items: center; width: 76px; height: 62px; padding: 8px; border: 1px solid #e4ece9; border-radius: 10px; background: #fff; color: #6f9289; flex-shrink: 0; }
+.logo-upload-thumbnail img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.logo-upload-thumbnail > svg { width: 25px; height: 25px; }
+.logo-upload-copy { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.logo-upload-copy strong { font-size: .86rem; font-weight: 700; color: #234d45; }
+.logo-upload-copy > span { color: var(--muted); font-size: .74rem; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logo-upload-action { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #d5e7df; border-radius: 8px; background: #fff; color: var(--teal); font-size: .75rem; font-weight: 700; flex-shrink: 0; }
+.logo-upload-action svg { width: 15px; height: 15px; }
+.logo-upload-footer { display: flex; align-items: flex-start; gap: 10px; margin-top: 9px; }
+.logo-upload-footer .field-note { flex: 1; margin: 0; }
+.logo-upload-footer .text-button { min-height: 20px; padding: 0; font-size: .74rem; white-space: nowrap; }
+@media(max-width:405px) { .logo-upload { gap: 10px; padding: 12px; } .logo-upload-thumbnail { width: 54px; height: 54px; } .logo-upload-action { padding: 7px; } .logo-upload-action svg { display: none; } }
 @media(max-width:520px) { .topbar-actions { gap:8px; } .topbar-actions .local { display:none; } }
