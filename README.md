@@ -1,8 +1,10 @@
 # SOC Daily News Dashboard
 
+**보안공지·일일 보안뉴스 보고서 생성 도구 · v1.0.4 · 2026-12-08**
+
 보안공지와 일일 보안뉴스를 발송용 Word 보고서로 만드는 로컬 웹 도구입니다. 기사 링크와 `format.txt`를 입력해 사용할 수 있습니다. 공휴일을 반영한 발송일 계산, 기사 편집, 침해지표 확인과 DOCX 생성을 한 화면에서 처리합니다. **AI API와 추가 Python 패키지가 필요하지 않습니다.**
 
-[배포 ZIP 받기](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/latest) · [사용 안내](docs/USER_GUIDE.md) · [구성 및 배포](docs/DEPLOYMENT.md)
+[실행용 ZIP 다운로드](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/download/v1.0.4/SOC-Daily-News-Dashboard.zip) · [릴리스와 체크섬](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/tag/v1.0.4) · [사용 안내](docs/USER_GUIDE.md) · [운영·배포 안내](docs/DEPLOYMENT.md)
 
 ![기사 입력, 발송 목록과 다음 영업일 일정을 보여주는 대시보드](docs/images/dashboard.jpg)
 
@@ -10,12 +12,24 @@
 
 ## 시작하기
 
-1. [최신 Release](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/latest)에서 ZIP을 받아 **압축을 전부 풉니다**.
+1. [릴리스](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/latest)의 **Assets → `SOC-Daily-News-Dashboard.zip`**을 받아 **압축을 전부 풉니다**. Python 설치 파일은 포함하지 않습니다.
 2. Windows에 **Python 3.10 이상**을 준비합니다. `pip install`은 필요하지 않습니다.
 3. **보고서 생성기.bat**을 실행합니다. [localhost:8766](http://127.0.0.1:8766)에서 브라우저가 열립니다.
-4. 기사 기준일과 발송일을 확인하고, 링크 또는 `format.txt`를 넣습니다. 편집에서 요약과 본문을 확인한 뒤 **발송일 및 IoC 확인 → Word 파일 생성**을 누릅니다.
+4. 상단 **사용 안내**를 열어 시작 순서를 확인합니다. **보고서 설정**에서 작성자·글꼴·로고를 맞추고, 공휴일 자동 갱신을 사용하려면 **공휴일 설정**에 본인 인증키를 등록합니다.
+5. 기사 기준일과 발송일을 확인하고, 링크 또는 `format.txt`를 넣습니다. 편집에서 요약과 본문을 확인한 뒤 **발송일 및 IoC 확인 → Word 파일 생성**을 누릅니다.
 
 macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 페이지 하단에 맞추는 정밀 보정은 Windows의 설치형 Microsoft Word가 있을 때 지원합니다. 기사 수집에는 인터넷이 필요하며, 직접 입력한 기사로 문서를 만드는 작업은 인터넷 없이도 가능합니다.
+
+![프로그램 안에서 확인하는 사용 순서와 개인 공휴일 API 설정 안내](docs/images/guide.jpg)
+
+*사용 안내는 앱 안에서 열리며, 보고서 설정과 공휴일 설정으로 바로 이동할 수 있습니다.*
+
+| 처음 사용할 때 | 안내 |
+| --- | --- |
+| 공휴일 키 | 개인 인증키를 동봉하지 않습니다. 키가 없어도 저장된 2026~2027년 달력으로 계산하며, 임시공휴일·다른 연도의 자동 갱신에는 본인 키를 등록합니다. |
+| Word·글꼴 | 기본 보고서 글꼴은 **맑은 고딕**입니다. 글꼴 파일은 포함하지 않으며 문서를 여는 PC에도 지정한 글꼴이 필요합니다. |
+| 로고·작성자 | 예시 로고와 기본 작성자를 **보고서 설정**에서 변경합니다. 설정은 같은 PC의 프로그램 폴더에 저장됩니다. |
+| 개인정보·초안 | 배포 ZIP에는 개인 키·기사 초안·사용자 로고·캐시·생성 문서가 없습니다. [PC 이전·업데이트 방법](docs/DEPLOYMENT.md#업데이트와-pc-이전)을 참고하세요. |
 
 ## 주요 기능
 
@@ -48,7 +62,7 @@ macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 
 
 ![원본 양식을 유지하고 글꼴과 로고만 교체한 보고서](docs/images/report.jpg)
 
-예시 로고는 직접 제작한 **YOUR LOGO** 이미지입니다. 원본과 표지·날짜·요약·본문의 위치, 여백, 표 테두리와 크기가 같습니다. 글꼴과 로고만 일반용으로 바꿨습니다. 특정 기업의 자산이나 전용 글꼴을 포함하지 않습니다.
+예시 로고는 직접 제작한 **YOUR LOGO** 이미지입니다. 기준 템플릿의 표지·날짜·요약·본문 위치와 여백, 표 테두리·크기를 유지합니다. 특정 기업의 로고나 전용 글꼴을 포함하지 않으며, 사용할 조직에 맞게 설정할 수 있습니다.
 
 - **로고:** `assets/logo.png`를 원하는 PNG로 교체하세요. 생성할 때 파일을 다시 읽고 비율을 유지합니다. 가로로 긴 작은 이미지가 적합합니다.
 - **대시보드에서 변경:** 상단 **보고서 설정**에서 작성자·글꼴을 입력하고 로고 이미지를 선택한 뒤 저장하세요. 다음 생성부터 적용되며 PC를 다시 켜도 유지됩니다.
@@ -85,8 +99,9 @@ macOS·Linux에서는 `python3 -B report_app.py`로 실행할 수 있습니다. 
 python -B -m unittest discover -s tests
 python -B tools/check_template.py
 python -B tools/package_release.py
+python -B tools/check_release.py
 ```
 
-테스트는 합성 HTML과 로컬 HTTP 서버를 사용합니다. 배포 도구는 지정한 파일만 `dist/news-clipping-dashboard.zip`에 넣습니다. 실제 API 키·작성 중 기사·사진 캐시·생성 문서는 Git과 배포 ZIP에서 제외합니다.
+테스트는 합성 HTML과 로컬 HTTP 서버를 사용합니다. 배포 도구는 지정한 파일만 `dist/SOC-Daily-News-Dashboard.zip`에 넣고 `SHA256SUMS.txt`를 함께 만듭니다. 공개 배포 검사는 파일 구성·빈 인증키 예시·개인 데이터 제외·기업 전용 자산 제외·문서 링크를 확인합니다. 실제 API 키·작성 중 기사·사진 캐시·생성 문서는 Git과 배포 ZIP에서 제외합니다.
 
 MIT License. 기사와 사용자가 교체한 이미지의 권리는 각 권리자에게 있습니다.

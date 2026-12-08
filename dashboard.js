@@ -95,6 +95,8 @@ function updateControls() {
   byId("anchor-date").disabled = busy;
   byId("calendar-settings").disabled = busy || !currentPlan;
   byId("report-settings").disabled = busy;
+  byId("guide-report-settings").disabled = busy;
+  byId("guide-calendar-settings").disabled = busy || !currentPlan;
   byId("include-images").disabled = busy || !currentPlan;
   input.disabled = busy;
   document.querySelector(".composer").setAttribute("aria-busy", String(busy));
@@ -760,5 +762,14 @@ byId("report-settings-form").onsubmit = async event => {
     renderReportLogo();
   }
 };
+
+byId("open-guide").onclick = () => byId("guide-dialog").showModal();
+for (const [button, target] of [["guide-report-settings", "report-settings"], ["guide-calendar-settings", "calendar-settings"]]) {
+  byId(button).onclick = () => {
+    if (byId(target).disabled) return;
+    byId("guide-dialog").close();
+    byId(target).click();
+  };
+}
 
 loadPlan();

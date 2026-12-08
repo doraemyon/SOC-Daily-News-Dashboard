@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6f6">
-  <title>뉴스 클리핑 대시보드</title>
+  <meta name="description" content="보안공지와 일일 보안뉴스를 수집·편집하고 다음 영업일 발송용 Word 보고서로 정리하는 로컬 대시보드">
+  <title>SOC Daily News Dashboard · 보안뉴스 클리핑</title>
   <link rel="stylesheet" href="/dashboard.css">
   <script src="/dashboard.js" defer></script>
 </head>
@@ -22,11 +23,11 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-icon"><svg aria-hidden="true"><use href="#paper"/></svg></span>보고서 생성기</div>
-      <div class="topbar-actions"><button class="secondary" id="report-settings" type="button">보고서 설정</button><span class="local"><i></i> 로컬 실행</span></div>
+      <div class="topbar-actions"><button class="text-button" id="open-guide" type="button" aria-haspopup="dialog">사용 안내</button><button class="secondary" id="report-settings" type="button">보고서 설정</button><span class="local"><i></i> 로컬 실행</span></div>
     </header>
     <main>
       <section class="hero" aria-labelledby="page-title">
-        <div><h1 id="page-title">일일 뉴스 클리핑</h1><p>기사 선정부터 발송용 Word 파일까지.</p></div>
+        <div><h1 id="page-title">일일 뉴스 클리핑</h1><p>보안뉴스 선정부터 발송용 Word 보고서까지.</p></div>
         <div class="hero-art" aria-hidden="true">
           <div class="back-sheet"></div>
           <div class="sheet"><i></i><i></i><i></i><b></b><b></b><b></b></div>
@@ -59,6 +60,7 @@
             </div>
             <div class="empty" id="empty-list">
               <span class="empty-icon"><svg aria-hidden="true"><use href="#link"/></svg></span><p>추가된 기사가 없습니다.</p>
+              <small>기사 링크를 붙여넣거나 직접 입력으로 시작하세요.</small>
             </div>
             <div id="article-groups"></div>
           </section>
@@ -92,6 +94,18 @@
       </div>
     </main>
   </div>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-head"><div><h2 id="guide-title">처음 사용하는 분을 위한 안내</h2><p>기사 준비부터 보고서 다운로드까지, 한 화면에서 진행하세요.</p></div><button type="button" class="icon-button" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <ol class="guide-steps">
+      <li><strong>보고서 설정을 맞추세요.</strong><p>작성자·문서 글꼴·표지 로고를 저장합니다. 기본은 맑은 고딕과 교체 가능한 예시 로고입니다.</p></li>
+      <li><strong>기준일과 기사를 선택하세요.</strong><p>발송일과 포함 기간을 확인하고 링크·TXT·직접 입력 또는 HONEYPOT으로 기사를 추가합니다.</p></li>
+      <li><strong>내용을 확인하고 다운로드하세요.</strong><p>편집 후 발송일 및 IoC 확인을 진행합니다. 의심 지표는 확인 후 그대로 담을 수 있으며, 본문 CVE 표시는 참고 안내입니다.</p></li>
+    </ol>
+    <div class="guide-note"><strong>공휴일 자동 갱신에는 본인의 인증키를 등록하세요.</strong><p>개인 키는 배포본에 포함하지 않습니다. 키가 없어도 저장된 2026~2027년 달력을 사용하며, 임시공휴일·추가 휴무는 갱신하거나 직접 반영할 수 있습니다.</p></div>
+    <p class="field-note">기사 사진은 기본 제외입니다. 텍스트만 옮길 때는 메모장용 Word 텍스트를 UTF-8 XML로 저장하고 Word에서 열어 DOCX로 저장하세요. 받는 PC에도 보고서에 지정한 글꼴이 필요합니다.</p>
+    <div class="guide-settings"><button class="secondary" id="guide-report-settings" type="button">보고서 설정 열기</button><button class="secondary" id="guide-calendar-settings" type="button">공휴일 설정 열기</button></div>
+    <div class="guide-footer"><span>SOC Daily News Dashboard · v1.0.4</span><a href="https://github.com/doraemyon/SOC-Daily-News-Dashboard/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">자세한 사용 안내</a></div>
+  </dialog>
   <dialog id="honeypot-dialog">
     <div class="dialog-head"><div><span class="provider-badge">HONEYPOT</span><h2>보고서에 담을 기사 찾기</h2><p id="honeypot-range"></p></div>
       <button type="button" class="icon-button" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
@@ -121,7 +135,7 @@
   </dialog>
   <dialog id="report-settings-dialog">
     <form id="report-settings-form">
-      <div class="dialog-head"><div><h2>보고서 설정</h2><p>원본 양식의 위치·크기·테두리를 유지하며 작성자, 글꼴과 로고를 바꿉니다.</p></div><button type="button" class="icon-button" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <div class="dialog-head"><div><h2>보고서 설정</h2><p>보고서에 사용할 작성자, 문서 글꼴과 표지 로고를 설정하세요.</p></div><button type="button" class="icon-button" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
       <label>작성자<input id="report-author" maxlength="100" placeholder="부서명 또는 작성자"></label>
       <label>보고서 글꼴<input id="report-font" maxlength="100" list="report-font-options" required><datalist id="report-font-options"><option value="맑은 고딕"><option value="돋움"><option value="Noto Sans KR"></datalist></label>
       <p class="field-note">문서를 여는 PC에도 선택한 글꼴이 있어야 합니다. 글꼴 파일은 포함하지 않습니다.</p>

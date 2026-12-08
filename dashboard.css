@@ -79,6 +79,7 @@ textarea::placeholder, input::placeholder { color: #728584; opacity: 1; }
 .count { display: inline-grid; place-items: center; min-width: 25px; height: 24px; padding: 0 7px; border-radius: 8px; font-size: .79rem; background: var(--soft); color: var(--teal); font-variant-numeric: tabular-nums; }
 .empty { display: grid; place-items: center; gap: 9px; padding: 18px 0 9px; color: var(--muted); font-size: .82rem; }
 .empty-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: #f0f6f4; color: #527c75; }
+.empty small { font-size: .76rem; line-height: 1.6; text-align: center; }
 #article-list { list-style: none; margin: 0; padding: 0; }
 .article-list, #closures, .issue-list { list-style: none; margin: 0; padding: 0; }
 .article-group + .article-group { margin-top: 15px; }
@@ -213,6 +214,16 @@ dialog::backdrop { background: #102d35a0; backdrop-filter: blur(3px); }
 }
 
 .topbar-actions { display:flex; align-items:center; gap:16px; }
+#guide-dialog { width: min(600px, calc(100% - 28px)); }
+.guide-steps { padding-left: 23px; margin: 0; }
+.guide-steps li { padding: 0 0 16px 4px; font-size: .88rem; line-height: 1.65; }
+.guide-steps li::marker { color: var(--teal); font-weight: 750; }
+.guide-steps li p { margin-top: 4px; color: var(--muted); font-size: .83rem; }
+.guide-note { padding: 14px 16px; margin: 2px 0 15px; background: var(--soft); border-radius: 12px; color: var(--teal-dark); font-size: .84rem; line-height: 1.65; }
+.guide-note p { margin-top: 5px; color: #3e655e; font-size: .81rem; }
+.guide-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.guide-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .72rem; line-height: 1.6; }
+.guide-footer a { color: var(--teal-dark); }
 #report-settings-form { display: grid; gap: 14px; }
 #report-settings-form .dialog-head { margin-bottom: 3px; }
 #report-settings-form > label:not(.checkbox-line) { display: grid; gap: 7px; font-size: .83rem; font-weight: 700; }
@@ -237,3 +248,4 @@ dialog::backdrop { background: #102d35a0; backdrop-filter: blur(3px); }
 .logo-upload-footer .text-button { min-height: 20px; padding: 0; font-size: .74rem; white-space: nowrap; }
 @media(max-width:405px) { .logo-upload { gap: 10px; padding: 12px; } .logo-upload-thumbnail { width: 54px; height: 54px; } .logo-upload-action { padding: 7px; } .logo-upload-action svg { display: none; } }
 @media(max-width:520px) { .topbar-actions { gap:8px; } .topbar-actions .local { display:none; } }
+@media(max-width:340px) { .topbar { flex-wrap:wrap; padding-block:12px; } .topbar-actions { margin-left:auto; } }
