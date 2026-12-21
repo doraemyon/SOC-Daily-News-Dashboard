@@ -102,6 +102,8 @@ def clean_article_body(value, source_url="", publisher=""):
     name_credit=re.compile(r"^(?:기자명|취재(?:기자)?|작성(?:자)?|글)\s*[:：|]?\s*[가-힣]{2,6}(?:\s*(?:기자|특파원))?(?:\s*\([^()]+@[^()]+\))?[.!]?$",re.I)
     for index,line in enumerate(lines):
         text = re.sub(r"\s+", " ", html.unescape(line)).strip()
+        if index == 0 and publisher:
+            text = re.sub(r"^\[\s*" + re.escape(publisher) + r"\s*\]\s*", "", text, flags=re.I)
         text = BYLINE_PREFIX.sub("", text)
         text = BRACKET_BYLINE.sub("",text)
         text = brand_prefix.sub("",text)
@@ -615,6 +617,32 @@ def content_issues(article):
     return list(dict.fromkeys(problems))[:8]
 
 
+def amp_publication_time(url, content, title):
+    """Recover a missing time from an AMP article's same-site canonical page."""
+    if not re.search(r"<html\b[^>]*\s(?:amp|⚡)(?=[\s=>])", content[:5000], re.I):
+        return ""
+    document = ArticleHTML(url)
+    document.feed(content)
+    host = urlsplit(url).hostname
+    try:
+        for node in document.nodes:
+            if node.tag != "link" or "canonical" not in node.attrs.get("rel", "").lower().split():
+                continue
+            target = article_url(urljoin(url, node.attrs.get("href") or ""))
+            if target == url or urlsplit(target).hostname != host:
+                continue
+            final, canonical_html = public_page(target)
+            if urlsplit(final).hostname != host:
+                return ""
+            canonical = parse_article_page(final, canonical_html)
+            if re.sub(r"\W+", "", canonical["title"]).casefold() == re.sub(r"\W+", "", title).casefold():
+                return canonical["published"]
+            return ""
+    except (OSError, ValueError, http.client.HTTPException):
+        return ""
+    return ""
+
+
 def read_article(url):
     try:
         from honeypot import is_honeypot, resolve_article
@@ -623,6 +651,10 @@ def read_article(url):
             url = resolve_article(url)
         final, content = public_page(url)
         result = parse_article_page(final, content)
+        if not result.get("published"):
+            stamp = amp_publication_time(final, content, result["title"])
+            if stamp:
+                result["published"] = stamp
         if discovered:
             result["discoveredVia"] = "honeypot"
         return result

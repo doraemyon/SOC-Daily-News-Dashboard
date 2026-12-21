@@ -1,10 +1,10 @@
 # SOC Daily News Dashboard
 
-**보안공지·일일 보안뉴스 보고서 생성 도구 · v1.0.4 · 2026-12-08**
+**보안공지·일일 보안뉴스 보고서 생성 도구 · v1.0.5 · 2026-12-21**
 
 보안공지와 일일 보안뉴스를 발송용 Word 보고서로 만드는 로컬 웹 도구입니다. 기사 링크와 `format.txt`를 입력해 사용할 수 있습니다. 공휴일을 반영한 발송일 계산, 기사 편집, 침해지표 확인과 DOCX 생성을 한 화면에서 처리합니다. **AI API와 추가 Python 패키지가 필요하지 않습니다.**
 
-[실행용 ZIP 다운로드](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/download/v1.0.4/SOC-Daily-News-Dashboard.zip) · [릴리스와 체크섬](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/tag/v1.0.4) · [사용 안내](docs/USER_GUIDE.md) · [운영·배포 안내](docs/DEPLOYMENT.md)
+[실행용 ZIP 다운로드](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/download/v1.0.5/SOC-Daily-News-Dashboard.zip) · [릴리스와 체크섬](https://github.com/doraemyon/SOC-Daily-News-Dashboard/releases/tag/v1.0.5) · [사용 안내](docs/USER_GUIDE.md) · [운영·배포 안내](docs/DEPLOYMENT.md)
 
 ![기사 입력, 발송 목록과 다음 영업일 일정을 보여주는 대시보드](docs/images/dashboard.jpg)
 

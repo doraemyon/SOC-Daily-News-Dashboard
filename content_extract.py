@@ -11,9 +11,10 @@ BLOCK = set('p div section article main li blockquote pre td h1 h2 h3 h4 figure 
 RECORD = set('p li blockquote pre td h1 h2 h3 h4'.split())
 SKIP = set('script style nav aside header footer noscript form button select input svg canvas template iframe object'.split())
 ROLES = set('navigation complementary contentinfo banner menu menubar toolbar button dialog search'.split())
-NOISE = set('related recommended recommend ranking advertisement advert advertising ads share social sns '
+NOISE = set('related recommended recommend ranking advertisement advert advertising ads '
             'byline author reporter writer newsletter subscribe subscription copyright tooltip toolbar '
             'comments comment sponsored promotion promo navigation menu'.split())
+SHARE_MARKERS = {'share', 'social', 'sns'}
 UI = re.compile(r'^(?:URL\s*(?:복사|이\s*복사되었습니다[.!]?)|링크\s*복사|공유하기|'
                 r'기사\s*공유|본문\s*글자\s*크기\s*조정|글자\s*크기\s*조정|'
                 r'구독|구독중|닫기|제보|인쇄|프린트|Share|Copy (?:URL|link)|Subscribe|'
@@ -220,6 +221,23 @@ class ContentDocument(HTMLParser):
             if node.tag == 'a':
                 node.links = len(node.text)
 
+    def exclude_share_widgets(self):
+        # Sharing controls sometimes anchor to a layout wrapper around the entire
+        # story. Keep that wrapper and filter its standalone sharing controls.
+        article_wrappers = {
+            parent
+            for node in self.nodes
+            if not node.blocked and 'articleBody' in node.attrs.get('itemprop', '').split()
+            for parent in ancestors(node)
+        }
+        for node in self.nodes[1:]:
+            if node.parent.blocked:
+                node.blocked = True
+            elif not node.blocked and node not in article_wrappers:
+                names = tokens(node.attrs.get('class', '') + ' ' + node.attrs.get('id', ''))
+                if names & SHARE_MARKERS:
+                    node.blocked = True
+
     def exclude_promotions(self):
         """Use paid/sponsored link evidence, not a publisher's widget class name."""
         targets = {}
@@ -300,6 +318,7 @@ class ContentDocument(HTMLParser):
         structured = structured if isinstance(structured,str) else ''
         if self.limited:
             raise ValueError('페이지 구조가 너무 복잡합니다. 본문을 직접 확인해 입력하세요.')
+        self.exclude_share_widgets()
         self.prepare()
         self.exclude_promotions()
         self.prepare()
